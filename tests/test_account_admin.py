@@ -145,3 +145,21 @@ def test_scraper_user_agent_has_contact():
 
     assert "fcarabuena793@gmail.com" in scraper.USER_AGENT
     assert scraper.USER_AGENT.startswith("SmartPrepBot/1.0 (+https://")
+
+
+def test_add_showcase_users_script(db, monkeypatch, capsys):
+    from app.models import Message
+
+    spec = importlib.util.spec_from_file_location("add_showcase_users", ROOT / "scripts" / "add_showcase_users.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    assert mod.main() == 0
+    out = capsys.readouterr().out
+    assert "#1 Francis Sample User" in out and "Francis is #1." in out
+    franz = db.scalar(select(User).where(User.email == "franz@smartprep.demo"))
+    francis = db.scalar(select(User).where(User.email == "francis@smartprep.demo"))
+    assert franz.full_name == "Sir Franz" and franz.role == "faculty"
+    assert francis.full_name == "Francis Sample User" and francis.major == "social_studies"
+    assert db.scalar(select(Message).where(Message.sender_id == franz.id, Message.recipient_id == francis.id))
+    assert mod.main() == 0  # idempotent
+    assert "0 new perfect attempt(s)" in capsys.readouterr().out
