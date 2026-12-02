@@ -2,7 +2,7 @@
 
 Usage (Windows):
     .venv\\Scripts\\python scripts\\create_admin.py --email admin@example.com --name "Site Admin"
-        Create or promote an admin. You will be prompted for a password unless --password is given.
+        Create or promote an admin (add --role faculty for a teacher). Re-running resets password, 2FA and lockout. You will be prompted for a password unless --password is given.
         The admin must set up an authenticator app (TOTP) at first sign-in.
 
     .venv\\Scripts\\python scripts\\create_admin.py --email admin@example.com --reset-2fa
@@ -49,6 +49,7 @@ def main() -> int:
     parser.add_argument("--email", required=True)
     parser.add_argument("--name", default="Administrator")
     parser.add_argument("--password", help="omit to be prompted")
+    parser.add_argument("--role", choices=["admin", "faculty"], default="admin")
     parser.add_argument("--reset-2fa", action="store_true",
                         help="only remove the authenticator link (and lockout) of an existing account")
     args = parser.parse_args()
@@ -67,7 +68,11 @@ def main() -> int:
     try:
         user = db.scalar(select(User).where(func.lower(User.email) == email))
         if user:
-            user.role = "admin"
+            user.role = args.role
+            user.totp_secret = None  # fresh start: new QR code, no lockout
+            user.totp_enabled = False
+            user.failed_logins = 0
+            user.locked_until = None
             user.password_hash = hash_password(password)
             user.is_active = True
             user.email_verified = True
@@ -75,12 +80,12 @@ def main() -> int:
             user.session_version += 1
             action = "promoted/updated"
         else:
-            user = User(email=email, full_name=args.name, role="admin", password_hash=hash_password(password),
+            user = User(email=email, full_name=args.name, role=args.role, password_hash=hash_password(password),
                         is_active=True, email_verified=True)
             db.add(user)
             action = "created"
         db.commit()
-        print(f"Admin {email} {action}. Sign in at /login and set up 2FA with an authenticator app.")
+        print(f"{args.role.title()} {email} {action}. Sign in at /login and set up 2FA with an authenticator app.")
         return 0
     finally:
         db.close()
