@@ -8,6 +8,7 @@ from fastapi import Depends, FastAPI, Request
 from fastapi.responses import JSONResponse, PlainTextResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
+from starlette.requests import ClientDisconnect
 
 from app.config import settings
 from app.deps import LoginRequired, PasswordChangeRequired, csrf_protect
@@ -80,6 +81,8 @@ async def http_exception_handler(request: Request, exc: StarletteHTTPException):
 
 @app.exception_handler(Exception)
 async def server_error_handler(request: Request, exc: Exception):
+    if isinstance(exc, ClientDisconnect):  # browser left mid-request (e.g. autosave while submitting): not a bug
+        return PlainTextResponse("Client disconnected", status_code=499)
     uid = request.session.get("uid") if "session" in request.scope else None
     logging.getLogger("smartprep").error("Unhandled error on %s %s: %r", request.method, request.url.path, exc)
     log_error(request.method, request.url.path, "".join(traceback.format_exception(exc))[-4000:], uid)

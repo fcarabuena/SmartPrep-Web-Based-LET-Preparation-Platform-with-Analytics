@@ -13,7 +13,7 @@
           <div class="mb-3"><label class="form-label" for="title">Title</label><input class="form-control" id="title" name="title" maxlength="255" required></div>
           <div class="mb-3"><label class="form-label" for="body">Message</label><textarea class="form-control" id="body" name="body" rows="5" required></textarea></div>
           <fieldset class="mb-3"><legend class="form-label fs-6">Send to</legend>
-            {% for r in roles %}<div class="form-check form-check-inline"><input class="form-check-input" type="checkbox" name="roles" value="{{ r }}" id="role-{{ r }}"><label class="form-check-label" for="role-{{ r }}">All {{ r }}s</label></div>{% endfor %}
+            {% for r in roles %}<div class="form-check form-check-inline"><input class="form-check-input" type="checkbox" name="roles" value="{{ r }}" id="role-{{ r }}"><label class="form-check-label" for="role-{{ r }}">All {{ {'admin': 'admins', 'faculty': 'faculty', 'student': 'students'}[r] }}</label></div>{% endfor %}
             <div class="row g-2 mt-1">
               <div class="col-12"><label class="form-label small" for="course_id">Students who can see course</label>
                 <select class="form-select" id="course_id" name="course_id"><option value="0">—</option>{% for c in courses %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}</select></div>

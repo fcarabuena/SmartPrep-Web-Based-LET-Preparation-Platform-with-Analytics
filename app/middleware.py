@@ -2,6 +2,7 @@
 import threading
 import time
 from collections import Counter
+from urllib.parse import parse_qsl, urlencode
 
 from starlette.background import BackgroundTask
 from starlette.middleware.base import BaseHTTPMiddleware
@@ -37,6 +38,13 @@ STARTED_AT = time.time()
 class AppMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
         start = time.perf_counter()
+        # Filter forms send "All …" options as empty values (?topic=); treat them as absent so int params use defaults.
+        qs = request.scope.get("query_string", b"")
+        if qs:
+            pairs = parse_qsl(qs.decode("latin-1"), keep_blank_values=True)
+            kept = [(k, v) for k, v in pairs if v != ""]
+            if len(kept) != len(pairs):
+                request.scope["query_string"] = urlencode(kept).encode("latin-1")
         response = await call_next(request)
         duration_ms = int((time.perf_counter() - start) * 1000)
 

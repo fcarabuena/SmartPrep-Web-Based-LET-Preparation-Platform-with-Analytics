@@ -229,3 +229,27 @@ def test_seed_demo_script(db, monkeypatch, capsys):
     before = count(Attempt)
     mod.main()
     assert count(Attempt) == before
+
+
+def test_filter_forms_with_empty_all_options(admin_client):
+    """'All …' options submit empty values; pages must treat them as no filter (was a 422 error)."""
+    for url in ("/questions?q=&category=&topic=&difficulty=&status=&source=", "/resources?q=&topic=&kind=&approved=",
+                "/materials?q=&course=&kind=&level=", "/submissions?assessment=&q=&result=",
+                "/assessments?q=&kind=&category="):
+        assert admin_client.get(url).status_code == 200, url
+
+
+def test_client_disconnect_is_not_logged_as_error(db, monkeypatch):
+    from starlette.requests import ClientDisconnect
+
+    import app.routers.dashboard as dash
+
+    def gone(*a, **k):
+        raise ClientDisconnect()
+
+    user = make_user(db, "student")
+    monkeypatch.setattr(dash, "readiness", gone)
+    with TestClient(app, raise_server_exceptions=False) as c:
+        login(c, user)
+        c.get("/dashboard")
+    assert db.scalar(select(ErrorLog)) is None

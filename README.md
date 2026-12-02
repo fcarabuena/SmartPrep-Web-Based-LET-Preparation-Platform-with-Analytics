@@ -15,6 +15,7 @@ SQLAlchemy 2 · Alembic · psycopg 3 · PostgreSQL (Neon) / SQLite (local) · py
 | [User Manual](docs/User_Manual.md) | How students, faculty and admins use every module |
 | [UAT Checklist](docs/UAT_Checklist.md) | Acceptance tests: Login, Profile, Adaptive Learning, Recommendations, Gamification, Question Repository, Exam Preparation, Content Search |
 | [FAQ](docs/FAQ.md) | Common questions, including free-tier behavior |
+| [Tutorial videos](docs/videos/README.md) | Captioned walkthroughs: getting started, student, faculty and admin guides |
 
 ## Build status
 
